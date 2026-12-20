@@ -16,8 +16,8 @@ window.APP_DATA = {
   },
   {
    "id": "rg7e91i",
-   "name": "ریڈ اسٹار",
-   "price": 6400,
+   "name": "MTN-X",
+   "price": 79500,
    "ppc": 50,
    "stock": 5000
   },
