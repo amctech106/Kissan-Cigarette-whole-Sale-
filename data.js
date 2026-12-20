@@ -2,15 +2,15 @@ window.APP_DATA = {
  "brands": [
   {
    "id": "vw13a4d",
-   "name": "گولڈ فلیک",
-   "price": 9800,
-   "ppc": 12,
+   "name": "LHR-X",
+   "price": 74500,
+   "ppc": 50,
    "stock": 1143
   },
   {
    "id": "j9fluj7",
-   "name": "گرین لیف",
-   "price": 7600,
+   "name": "LHR-RL",
+   "price": 74500,
    "ppc": 50,
    "stock": 5000
   },
