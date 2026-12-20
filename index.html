@@ -22,6 +22,13 @@ nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:transparent;color:#fff;font-size:18px}
 nav button.on{background:#fff;color:#2f4a2a}
 #fsb{font-size:14px;background:#d9a441;color:#222}
+#lb{font-size:14px;background:#fff;color:#2f4a2a;font-weight:700}
+.hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+body.en{font-family:'Segoe UI',Tahoma,Arial,sans-serif;line-height:1.5}
+body.en header h1{font-size:26px}
+body.en button{padding:6px 14px}
+body.en .inp{padding:5px 8px}
+body.en th,body.en td{padding:6px}
 #fsb.ok{background:#8ac26b}
 main{max-width:900px;margin:0 auto;padding:12px}
 .g{background:#2f4a2a;color:#fff}.o{background:#8a5a14;color:#fff}.x{background:#dfe3d8}.r{background:#b42318;color:#fff}
@@ -29,7 +36,7 @@ main{max-width:900px;margin:0 auto;padding:12px}
 .between{justify-content:space-between}
 .card{background:#fff;border:1px solid #c8d1bb;border-radius:10px;overflow:hidden}
 .card+.card{margin-top:8px}
-.cardhead{width:100%;display:flex;justify-content:space-between;align-items:center;padding:4px 16px;text-align:right;background:#fff;border-radius:0;color:inherit}
+.cardhead{width:100%;display:flex;justify-content:space-between;align-items:center;padding:4px 16px;text-align:start;background:#fff;border-radius:0;color:inherit}
 .cardbody{padding:4px 12px 14px;border-top:1px solid #e0e5d6;overflow-x:auto}
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
 .strip div{background:#fff;border:1px solid #c8d1bb;border-radius:8px;padding:2px 12px}
@@ -41,7 +48,7 @@ thead.h{background:#2f4a2a;color:#fff}
 thead.l{background:#dde5d0}
 tfoot{background:#dde5d0;font-weight:700}
 tbody tr{border-bottom:1px solid #e3e7dc}
-td.n,th.n{text-align:right}
+td.n,th.n{text-align:start}
 .red{color:#b42318}
 .note{font-size:12px;color:#666}
 h2{font-size:18px;margin:14px 0 6px}
@@ -53,7 +60,7 @@ h2{font-size:18px;margin:14px 0 6px}
 #print{display:none}
 /* thermal bill */
 .th{width:72mm;margin:0 auto;font-size:11px;line-height:1.6}
-.th td,.th th{border-bottom:1px dashed #000;padding:1px 2px;text-align:right}
+.th td,.th th{border-bottom:1px dashed #000;padding:1px 2px;text-align:start}
 .th h1{text-align:center;font-size:16px;margin:0}
 /* letterhead bill */
 .a4{padding:10mm 12mm;font-size:13px;line-height:1.8}
@@ -73,13 +80,13 @@ h2{font-size:18px;margin:14px 0 6px}
 </head>
 <body>
 <header>
-  <h1>کسان سگریٹ ایجنسی</h1>
+  <h1 data-i="title">کسان سگریٹ ایجنسی</h1>
   <nav id="nav">
-    <button data-tab="day">روزانہ حساب</button>
-    <button data-tab="stock">اسٹاک اور برانڈ</button>
-    <button data-tab="men">سیلز مین</button>
+    <button data-tab="day" data-i="tab_day">روزانہ حساب</button>
+    <button data-tab="stock" data-i="tab_stock">اسٹاک اور برانڈ</button>
+    <button data-tab="men" data-i="tab_men">سیلز مین</button>
   </nav>
-  <button id="fsb"></button>
+  <div class="hbtns"><button id="lb" title="Language / زبان"></button><button id="fsb"></button></div>
 </header>
 <main id="app"></main>
 
@@ -87,9 +94,9 @@ h2{font-size:18px;margin:14px 0 6px}
   <h3 id="mt" style="margin:0 0 10px"></h3>
   <div id="mf"></div>
   <div class="row" style="margin-top:14px">
-    <button id="ms" class="g" style="flex:1">محفوظ کریں</button>
-    <button id="md" class="r" style="display:none">حذف</button>
-    <button id="mc" class="x">بند</button>
+    <button id="ms" class="g" style="flex:1" data-i="save">محفوظ کریں</button>
+    <button id="md" class="r" style="display:none" data-i="del">حذف</button>
+    <button id="mc" class="x" data-i="close">بند</button>
   </div>
 </div></div>
 <div id="print"></div>
@@ -102,6 +109,82 @@ const fmt=n=>Number(n||0).toLocaleString('en-US');
 const uid=()=>Math.random().toString(36).slice(2,9);
 const todayStr=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const KEY='kisan-agency-v1';
+
+/* ---------- language (Urdu / English) ---------- */
+const I={
+ title:['کسان سگریٹ ایجنسی','Kissan Cigarette Agency'],
+ tab_day:['روزانہ حساب','Daily Account'],
+ tab_stock:['اسٹاک اور برانڈ','Stock & Brands'],
+ tab_men:['سیلز مین','Salesmen'],
+ fs_nochrome:['کروم یا ایج میں کھولیں','Open in Chrome or Edge'],
+ fs_pick:['ڈیٹا فولڈر منتخب کریں','Select data folder'],
+ fs_ok:['فائل میں محفوظ ✔','Saved to file ✔'],
+ fs_perm:['اجازت دیں (ڈیٹا محفوظ نہیں)','Grant permission (data not saved)'],
+ confirm_folder:['دوسرا فولڈر منتخب کرنا ہے؟ (منسوخ کرنے پر موجودہ فولڈر میں دوبارہ محفوظ ہوگا)','Select another folder? (Cancel to save again in the current folder)'],
+ confirm_del:['کیا واقعی حذف کرنا ہے؟','Are you sure you want to delete?'],
+ save:['محفوظ کریں','Save'],del:['حذف','Delete'],close:['بند','Close'],
+ carton:['کارٹن','cartons'],
+ salesman:['سیلز مین','Salesman'],
+ taken:['لیے','Taken'],returned:['واپس','Returned'],delivered:['ڈلیور','Delivered'],
+ amount:['رقم','Amount'],deposited:['جمع','Deposited'],balance:['باقی','Balance'],
+ grand_total:['کل میزان','Grand Total'],
+ date:['تاریخ','Date'],
+ click_hint:['سیلز مین کے نام پر کلک کریں','Click a salesman\'s name'],
+ evening:['شام کا مجموعی حساب','Evening Total Account'],
+ th_all:['تھرمل انوائس (سب)','Thermal Invoice (All)'],
+ a4_all:['لیٹر ہیڈ بل (سب)','Letterhead Bill (All)'],
+ brand:['برانڈ','Brand'],
+ cartons_taken:['کارٹن لیے','Cartons Taken'],
+ per_carton:['فی کارٹن','per carton'],
+ cash_in:['ایجنسی میں جمع رقم','Cash deposited at agency'],
+ bal_c:['باقی:','Balance:'],
+ th_bill:['تھرمل بل','Thermal Bill'],
+ a4_bill:['لیٹر ہیڈ بل','Letterhead Bill'],
+ stock_title:['برانڈ اور اسٹاک','Brands & Stock'],
+ new_brand:['+ نیا برانڈ','+ New Brand'],
+ price_pc:['قیمت فی کارٹن','Price per carton'],
+ packs_pc:['پیکٹ فی کارٹن','Packs per carton'],
+ stock:['اسٹاک','Stock'],
+ add_stock:['اسٹاک شامل','Add Stock'],
+ edit:['ترمیم','Edit'],
+ stock_note:['سیلز مین کو مال دینے سے اسٹاک خود کم ہوتا ہے اور واپس آنے پر خود بڑھتا ہے۔','Stock decreases automatically when goods are given to a salesman and increases when they are returned.'],
+ new_man:['+ نیا سیلز مین','+ New Salesman'],
+ rename:['نام بدلیں','Rename'],
+ edit_brand:['برانڈ میں ترمیم','Edit Brand'],
+ new_brand_t:['نیا برانڈ','New Brand'],
+ brand_name:['برانڈ کا نام','Brand name'],
+ add_stock_t:['اسٹاک شامل — ','Add Stock — '],
+ how_many:['کتنے کارٹن آئے؟','How many cartons arrived?'],
+ change_name:['نام تبدیل کریں','Change Name'],
+ new_man_t:['نیا سیلز مین','New Salesman'],
+ name:['نام','Name'],
+ all_men:['تمام سیلز مین','All Salesmen'],
+ dep_amt:['جمع شدہ رقم:','Deposited:'],
+ total:['میزان','Total'],
+ total_s:['کل','Total'],
+ thanks:['شکریہ','Thank you'],
+ subtitle:['سگریٹ کی تھوک فروخت اور ترسیل','Wholesale & Distribution of Cigarettes'],
+ date_c:['تاریخ:','Date:'],
+ sign_man:['دستخط سیلز مین:','Salesman signature:'],
+ sign_ag:['دستخط ایجنسی:','Agency signature:']
+};
+let lang=(()=>{try{return localStorage.getItem('kisan-lang')==='en'?'en':'ur'}catch(e){return 'ur'}})();
+const t=k=>I[k][lang==='en'?1:0];
+/* default brand / salesman names are shown in English too; names you type yourself stay as typed */
+const BN={'گولڈ فلیک':'Gold Flake','گرین لیف':'Green Leaf','ریڈ اسٹار':'Red Star','بلیو لائن':'Blue Line','سلور کنگ':'Silver King'};
+const dn=n=>{if(lang!=='en')return n;if(BN[n])return BN[n];const m=/^سیلز مین (\d+)$/.exec(n);return m?'Salesman '+m[1]:n};
+const sumTxt=c=>`${t('taken')} ${c.t} · ${t('returned')} ${c.r} · ${t('amount')} ${fmt(c.amt)}`;
+function applyLang(){
+  const h=document.documentElement;
+  h.lang=lang==='en'?'en':'ur';h.dir=lang==='en'?'ltr':'rtl';
+  document.body.classList.toggle('en',lang==='en');
+  document.title=t('title');
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+  $('#lb').textContent=lang==='en'?'اردو':'English';
+  fsButton();render();
+}
+$('#lb').onclick=()=>{lang=lang==='en'?'ur':'en';try{localStorage.setItem('kisan-lang',lang)}catch(e){}applyLang()};
+
 
 /* ---------- data ---------- */
 let S=window.APP_DATA||null;
@@ -122,10 +205,10 @@ async function idbSet(h){try{const d=await idb();d.transaction('h','readwrite').
 async function granted(){try{return dirH&&(await dirH.queryPermission({mode:'readwrite'}))==='granted'}catch(e){return false}}
 async function fsButton(){
   const b=$('#fsb');b.className='';
-  if(!canFS){b.textContent='کروم یا ایج میں کھولیں';return}
-  if(!dirH){b.textContent='ڈیٹا فولڈر منتخب کریں'}
-  else if(await granted()){b.textContent='فائل میں محفوظ ✔';b.className='ok'}
-  else{b.textContent='اجازت دیں (ڈیٹا محفوظ نہیں)'}
+  if(!canFS){b.textContent=t('fs_nochrome');return}
+  if(!dirH){b.textContent=t('fs_pick')}
+  else if(await granted()){b.textContent=t('fs_ok');b.className='ok'}
+  else{b.textContent=t('fs_perm')}
 }
 async function writeFile(){
   if(!(await granted())){fsButton();return}
@@ -144,7 +227,7 @@ $('#fsb').onclick=async()=>{
     else if(!(await granted())){
       if((await dirH.requestPermission({mode:'readwrite'}))!=='granted')return;
     }else{ // already connected: let the user pick another folder
-      if(confirm('دوسرا فولڈر منتخب کرنا ہے؟ (منسوخ کرنے پر موجودہ فولڈر میں دوبارہ محفوظ ہوگا)')){
+      if(confirm(t('confirm_folder'))){
         dirH=await showDirectoryPicker({mode:'readwrite'});await idbSet(dirH);
       }
     }
@@ -186,7 +269,7 @@ function modal(title,fields,save_,del_){
   $('#mt').textContent=title;
   $('#mf').innerHTML=fields.map(f=>`<label>${f.l}<input class="inp" id="f_${f.k}" type="${f.t||'text'}" value="${f.v??''}"></label>`).join('');
   onSave=()=>{const o={};fields.forEach(f=>o[f.k]=$('#f_'+f.k).value);save_(o);closeM()};
-  onDel=del_?()=>{if(confirm('کیا واقعی حذف کرنا ہے؟')){del_();closeM()}}:null;
+  onDel=del_?()=>{if(confirm(t('confirm_del'))){del_();closeM()}}:null;
   $('#md').style.display=del_?'':'none';
   $('#modal').classList.add('show');
   setTimeout(()=>$('#f_'+fields[0].k).focus(),50);
@@ -203,87 +286,87 @@ function render(){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 
-const stockStrip=()=>S.brands.map(b=>`<div><small>${b.name}</small><b>${fmt(b.stock)} کارٹن</b></div>`).join('');
+const stockStrip=()=>S.brands.map(b=>`<div><small>${dn(b.name)}</small><b>${fmt(b.stock)} ${t('carton')}</b></div>`).join('');
 function grandTable(){
   const g=grand();
-  return `<table><thead class="h"><tr><th class="n">سیلز مین</th><th>لیے</th><th>واپس</th><th>ڈلیور</th><th>رقم</th><th>جمع</th><th>باقی</th></tr></thead><tbody>
-  ${S.men.map(m=>{const c=calc(m.id);return `<tr><td class="n">${m.name}</td><td>${c.t}</td><td>${c.r}</td><td>${c.d}</td><td>${fmt(c.amt)}</td><td>${fmt(c.cash)}</td><td class="${c.bal>0?'red':''}">${fmt(c.bal)}</td></tr>`}).join('')}
-  </tbody><tfoot><tr><td class="n">کل میزان</td><td>${g.t}</td><td>${g.r}</td><td>${g.d}</td><td>${fmt(g.amt)}</td><td>${fmt(g.cash)}</td><td>${fmt(g.bal)}</td></tr></tfoot></table>`;
+  return `<table><thead class="h"><tr><th class="n">${t('salesman')}</th><th>${t('taken')}</th><th>${t('returned')}</th><th>${t('delivered')}</th><th>${t('amount')}</th><th>${t('deposited')}</th><th>${t('balance')}</th></tr></thead><tbody>
+  ${S.men.map(m=>{const c=calc(m.id);return `<tr><td class="n">${dn(m.name)}</td><td>${c.t}</td><td>${c.r}</td><td>${c.d}</td><td>${fmt(c.amt)}</td><td>${fmt(c.cash)}</td><td class="${c.bal>0?'red':''}">${fmt(c.bal)}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td class="n">${t('grand_total')}</td><td>${g.t}</td><td>${g.r}</td><td>${g.d}</td><td>${fmt(g.amt)}</td><td>${fmt(g.cash)}</td><td>${fmt(g.bal)}</td></tr></tfoot></table>`;
 }
 function refreshLive(){
   $('#strip').innerHTML=stockStrip();
   $('#grand').innerHTML=grandTable();
   S.men.forEach(m=>{
     const c=calc(m.id);
-    const el=$('#sum_'+m.id);if(el)el.textContent=`لیے ${c.t} · واپس ${c.r} · رقم ${fmt(c.amt)}`;
+    const el=$('#sum_'+m.id);if(el)el.textContent=sumTxt(c);
     S.brands.forEach(b=>{const e=getE(m.id,b.id);const x=$(`#a_${m.id}_${b.id}`);if(x)x.textContent=fmt((e.t-e.r)*b.price)});
     const bl=$('#bal_'+m.id);if(bl)bl.textContent=fmt(c.bal);
   });
 }
 function viewDay(){
   return `<div class="row" style="margin-bottom:10px">
-    <label>تاریخ <input type="date" value="${date}" class="inp" style="width:auto" onchange="date=this.value;openMan=null;render()"></label>
-    <span class="note">سیلز مین کے نام پر کلک کریں</span></div>
+    <label>${t('date')} <input type="date" value="${date}" class="inp" style="width:auto" onchange="date=this.value;openMan=null;render()"></label>
+    <span class="note">${t('click_hint')}</span></div>
   <div id="strip" class="strip">${stockStrip()}</div>
   <div>${S.men.map(manCard).join('')}</div>
-  <h2>شام کا مجموعی حساب</h2>
+  <h2>${t('evening')}</h2>
   <div id="grand" class="tw">${grandTable()}</div>
   <div class="row" style="margin:14px 0 40px">
-    <button class="g" onclick="doPrint('th')">تھرمل انوائس (سب)</button>
-    <button class="o" onclick="doPrint('a4')">لیٹر ہیڈ بل (سب)</button>
+    <button class="g" onclick="doPrint('th')">${t('th_all')}</button>
+    <button class="o" onclick="doPrint('a4')">${t('a4_all')}</button>
   </div>`;
 }
 function manCard(m){
   const open=openMan===m.id,c=calc(m.id);
   return `<div class="card">
     <button class="cardhead" onclick="openMan=${open?'null':`'${m.id}'`};render()">
-      <b>${m.name}</b>
-      <span id="sum_${m.id}" class="note">لیے ${c.t} · واپس ${c.r} · رقم ${fmt(c.amt)}</span>
+      <b>${dn(m.name)}</b>
+      <span id="sum_${m.id}" class="note">${sumTxt(c)}</span>
     </button>
     ${open?`<div class="cardbody">
-      <table><thead><tr class="note"><th class="n">برانڈ</th><th>کارٹن لیے</th><th>واپس</th><th>رقم</th></tr></thead><tbody>
-      ${S.brands.map(b=>{const e=getE(m.id,b.id);return `<tr><td class="n">${b.name}<div class="note">${fmt(b.price)} فی کارٹن</div></td>
+      <table><thead><tr class="note"><th class="n">${t('brand')}</th><th>${t('cartons_taken')}</th><th>${t('returned')}</th><th>${t('amount')}</th></tr></thead><tbody>
+      ${S.brands.map(b=>{const e=getE(m.id,b.id);return `<tr><td class="n">${dn(b.name)}<div class="note">${fmt(b.price)} ${t('per_carton')}</div></td>
         <td style="width:95px"><input type="number" min="0" class="inp" value="${e.t}" oninput="setQty('${m.id}','${b.id}','t',this.value);refreshLive()"></td>
         <td style="width:95px"><input type="number" min="0" class="inp" value="${e.r}" oninput="setQty('${m.id}','${b.id}','r',this.value);refreshLive()"></td>
         <td id="a_${m.id}_${b.id}">${fmt((e.t-e.r)*b.price)}</td></tr>`}).join('')}
       </tbody></table>
       <div class="row" style="margin-top:10px;align-items:flex-end">
-        <label>ایجنسی میں جمع رقم<input type="number" min="0" class="inp" value="${day().cash[m.id]||0}" oninput="day().cash['${m.id}']=parseInt(this.value)||0;save();refreshLive()"></label>
-        <span>باقی: <b id="bal_${m.id}">${fmt(c.bal)}</b></span>
-        <button class="g" onclick="doPrint('th','${m.id}')">تھرمل بل</button>
-        <button class="o" onclick="doPrint('a4','${m.id}')">لیٹر ہیڈ بل</button>
+        <label>${t('cash_in')}<input type="number" min="0" class="inp" value="${day().cash[m.id]||0}" oninput="day().cash['${m.id}']=parseInt(this.value)||0;save();refreshLive()"></label>
+        <span>${t('bal_c')} <b id="bal_${m.id}">${fmt(c.bal)}</b></span>
+        <button class="g" onclick="doPrint('th','${m.id}')">${t('th_bill')}</button>
+        <button class="o" onclick="doPrint('a4','${m.id}')">${t('a4_bill')}</button>
       </div></div>`:''}
   </div>`;
 }
 function viewStock(){
-  return `<div class="row between" style="margin-bottom:10px"><h2 style="margin:0">برانڈ اور اسٹاک</h2>
-    <button class="g" onclick="editBrand()">+ نیا برانڈ</button></div>
+  return `<div class="row between" style="margin-bottom:10px"><h2 style="margin:0">${t('stock_title')}</h2>
+    <button class="g" onclick="editBrand()">${t('new_brand')}</button></div>
   <div class="tw"><table>
-  <thead class="l"><tr><th class="n">برانڈ</th><th>قیمت فی کارٹن</th><th>پیکٹ فی کارٹن</th><th>اسٹاک</th><th></th></tr></thead><tbody>
-  ${S.brands.map(b=>`<tr><td class="n"><b>${b.name}</b></td><td>${fmt(b.price)}</td><td>${b.ppc}</td><td>${fmt(b.stock)} کارٹن</td>
-   <td style="white-space:nowrap"><button class="g" onclick="addStock('${b.id}')">اسٹاک شامل</button>
-   <button class="x" onclick="editBrand('${b.id}')">ترمیم</button></td></tr>`).join('')}
+  <thead class="l"><tr><th class="n">${t('brand')}</th><th>${t('price_pc')}</th><th>${t('packs_pc')}</th><th>${t('stock')}</th><th></th></tr></thead><tbody>
+  ${S.brands.map(b=>`<tr><td class="n"><b>${dn(b.name)}</b></td><td>${fmt(b.price)}</td><td>${b.ppc}</td><td>${fmt(b.stock)} ${t('carton')}</td>
+   <td style="white-space:nowrap"><button class="g" onclick="addStock('${b.id}')">${t('add_stock')}</button>
+   <button class="x" onclick="editBrand('${b.id}')">${t('edit')}</button></td></tr>`).join('')}
   </tbody></table></div>
-  <p class="note">سیلز مین کو مال دینے سے اسٹاک خود کم ہوتا ہے اور واپس آنے پر خود بڑھتا ہے۔</p>`;
+  <p class="note">${t('stock_note')}</p>`;
 }
 function viewMen(){
-  return `<div class="row between" style="margin-bottom:10px"><h2 style="margin:0">سیلز مین</h2>
-    <button class="g" onclick="editMan()">+ نیا سیلز مین</button></div>
-  <div class="mgrid">${S.men.map(m=>`<div class="card row between" style="padding:4px 16px"><b>${m.name}</b><button class="x" onclick="editMan('${m.id}')">نام بدلیں</button></div>`).join('')}</div>`;
+  return `<div class="row between" style="margin-bottom:10px"><h2 style="margin:0">${t('salesman')}</h2>
+    <button class="g" onclick="editMan()">${t('new_man')}</button></div>
+  <div class="mgrid">${S.men.map(m=>`<div class="card row between" style="padding:4px 16px"><b>${dn(m.name)}</b><button class="x" onclick="editMan('${m.id}')">${t('rename')}</button></div>`).join('')}</div>`;
 }
 function editBrand(id){
   const b=S.brands.find(x=>x.id===id);
-  modal(b?'برانڈ میں ترمیم':'نیا برانڈ',[{k:'n',l:'برانڈ کا نام',v:b?.name||''},{k:'p',l:'قیمت فی کارٹن',t:'number',v:b?.price||0},{k:'c',l:'پیکٹ فی کارٹن',t:'number',v:b?.ppc||50}],
+  modal(b?t('edit_brand'):t('new_brand_t'),[{k:'n',l:t('brand_name'),v:b?.name||''},{k:'p',l:t('price_pc'),t:'number',v:b?.price||0},{k:'c',l:t('packs_pc'),t:'number',v:b?.ppc||50}],
    o=>{if(!o.n.trim())return;const v={name:o.n.trim(),price:+o.p||0,ppc:+o.c||0};if(b)Object.assign(b,v);else S.brands.push({id:uid(),stock:0,...v});save()},
    b?()=>{S.brands=S.brands.filter(x=>x!==b);save()}:null);
 }
 function addStock(id){
   const b=S.brands.find(x=>x.id===id);
-  modal('اسٹاک شامل — '+b.name,[{k:'q',l:'کتنے کارٹن آئے؟',t:'number',v:''}],o=>{b.stock+=parseInt(o.q)||0;save()});
+  modal(t('add_stock_t')+dn(b.name),[{k:'q',l:t('how_many'),t:'number',v:''}],o=>{b.stock+=parseInt(o.q)||0;save()});
 }
 function editMan(id){
   const m=S.men.find(x=>x.id===id);
-  modal(m?'نام تبدیل کریں':'نیا سیلز مین',[{k:'n',l:'نام',v:m?.name||''}],
+  modal(m?t('change_name'):t('new_man_t'),[{k:'n',l:t('name'),v:m?.name||''}],
    o=>{if(!o.n.trim())return;if(m)m.name=o.n.trim();else S.men.push({id:uid(),name:o.n.trim()});save()},
    m?()=>{S.men=S.men.filter(x=>x!==m);save()}:null);
 }
@@ -291,32 +374,32 @@ function editMan(id){
 /* ---------- printing ---------- */
 function doPrint(mode,manId){
   const men=manId?S.men.filter(m=>m.id===manId):S.men;
-  const title=manId?men[0].name:'تمام سیلز مین';
+  const title=manId?dn(men[0].name):t('all_men');
   let rows,foot,head,extra='';
   if(manId){
     const m=men[0],c=calc(m.id);
-    head=['برانڈ','لیے','واپس','ڈلیور','رقم'];
-    rows=S.brands.map(b=>{const e=getE(m.id,b.id);return [b.name,e.t,e.r,e.t-e.r,fmt((e.t-e.r)*b.price)]}).filter(r=>r[1]||r[2]);
-    foot=['میزان',c.t,c.r,c.d,fmt(c.amt)];
-    extra=`<p>جمع شدہ رقم: <b>${fmt(c.cash)}</b> &nbsp; باقی: <b>${fmt(c.bal)}</b></p>`;
+    head=[t('brand'),t('taken'),t('returned'),t('delivered'),t('amount')];
+    rows=S.brands.map(b=>{const e=getE(m.id,b.id);return [dn(b.name),e.t,e.r,e.t-e.r,fmt((e.t-e.r)*b.price)]}).filter(r=>r[1]||r[2]);
+    foot=[t('total'),c.t,c.r,c.d,fmt(c.amt)];
+    extra=`<p>${t('dep_amt')} <b>${fmt(c.cash)}</b> &nbsp; ${t('bal_c')} <b>${fmt(c.bal)}</b></p>`;
   }else{
-    head=['سیلز مین','لیے','واپس','ڈلیور','رقم','جمع','باقی'];
-    rows=men.map(m=>{const c=calc(m.id);return [m.name,c.t,c.r,c.d,fmt(c.amt),fmt(c.cash),fmt(c.bal)]});
-    const g=grand();foot=['کل',g.t,g.r,g.d,fmt(g.amt),fmt(g.cash),fmt(g.bal)];
+    head=[t('salesman'),t('taken'),t('returned'),t('delivered'),t('amount'),t('deposited'),t('balance')];
+    rows=men.map(m=>{const c=calc(m.id);return [dn(m.name),c.t,c.r,c.d,fmt(c.amt),fmt(c.cash),fmt(c.bal)]});
+    const g=grand();foot=[t('total_s'),g.t,g.r,g.d,fmt(g.amt),fmt(g.cash),fmt(g.bal)];
   }
   const tbl=`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${foot.map(x=>`<td>${x}</td>`).join('')}</tr></tfoot></table>`;
   if(mode==='th'){
     $('#pg').textContent='@page{size:80mm auto;margin:2mm}';
-    $('#print').innerHTML=`<div class="th"><h1>کسان سگریٹ ایجنسی</h1><p style="text-align:center;margin:0">${title}<br>${date}</p>${tbl}${extra}<p style="text-align:center">شکریہ</p></div>`;
+    $('#print').innerHTML=`<div class="th"><h1>${t('title')}</h1><p style="text-align:center;margin:0">${title}<br>${date}</p>${tbl}${extra}<p style="text-align:center">${t('thanks')}</p></div>`;
   }else{
     $('#pg').textContent='@page{size:A4;margin:0}';
-    $('#print').innerHTML=`<div class="a4"><div class="lh"><h1>کسان سگریٹ ایجنسی</h1><div>سگریٹ کی تھوک فروخت اور ترسیل</div></div>
-      <div class="row between"><b>${title}</b><span>تاریخ: ${date}</span></div>${tbl}<div style="margin-top:10px">${extra}</div>
-      <div class="row between" style="margin-top:60px"><span>دستخط سیلز مین: ________</span><span>دستخط ایجنسی: ________</span></div></div>`;
+    $('#print').innerHTML=`<div class="a4"><div class="lh"><h1>${t('title')}</h1><div>${t('subtitle')}</div></div>
+      <div class="row between"><b>${title}</b><span>${t('date_c')} ${date}</span></div>${tbl}<div style="margin-top:10px">${extra}</div>
+      <div class="row between" style="margin-top:60px"><span>${t('sign_man')} ________</span><span>${t('sign_ag')} ________</span></div></div>`;
   }
   window.print();
 }
-render();
+applyLang();
 </script>
 </body>
 </html>
