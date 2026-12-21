@@ -5,7 +5,7 @@ window.APP_DATA = {
    "name": "LHR-X",
    "price": 74500,
    "ppc": 50,
-   "stock": 1143
+   "stock": 1147
   },
   {
    "id": "j9fluj7",
@@ -77,7 +77,7 @@ window.APP_DATA = {
      "vw13a4d": {
       "t": 6,
       "tp": 0,
-      "r": 1,
+      "r": 5,
       "rp": 3
      }
     }
