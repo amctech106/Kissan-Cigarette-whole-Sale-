@@ -125,6 +125,8 @@ const I={
  save:['محفوظ کریں','Save'],del:['حذف','Delete'],close:['بند','Close'],
  carton:['کارٹن','cartons'],
  outer:['ڈنڈے','outers'],
+ rate_btn:['موجودہ ریٹ لگائیں','Apply current rates'],
+ rate_q:['اس سیلز مین کے صرف اس تاریخ کے حساب پر موجودہ ریٹ لگا دیں؟','Apply current rates to this salesman for this date only?'],
  sold:['بیچے','Sold'],
  sold_in:['بیچے (آؤٹر)','Sold'],
  ret_auto:['واپس (خود)','Returned (auto)'],
@@ -259,7 +261,8 @@ const opc=b=>b.ppc||50; /* outers per carton */
 function line(e,b){
   const t=toP(e.t),done=e.s!=null,over=done&&toP(e.s)>t;
   const s=done?Math.min(toP(e.s),t):0;
-  return{t,s,r:done?t-s:0,out:done?s:t,done,over,amt:Math.round(s*b.price/(opc(b)*PK))};
+  const p=e.p??b.price,c=e.c??opc(b); /* rate saved with the entry */
+  return{t,s,r:done?t-s:0,out:done?s:t,done,over,rate:p/c,amt:Math.round(s*p/(c*PK))};
 }
 /* older saved entries had "returned" typed by hand: turn them into "sold" (stock is left as it is) */
 Object.values(S.days).forEach(d=>Object.values(d.q).forEach(man=>Object.values(man).forEach(e=>{
@@ -268,12 +271,25 @@ Object.values(S.days).forEach(d=>Object.values(d.q).forEach(man=>Object.values(m
   e.t=t/PK;e.s=r?Math.max(0,t-r)/PK:null;
   delete e.r;delete e.tp;delete e.rp;
 })));
+const stamp=(e,b)=>{e.p=b.price;e.c=opc(b)};
+/* entries saved before this update get today's rate once, then stay fixed */
+Object.values(S.days).forEach(d=>Object.values(d.q).forEach(man=>Object.entries(man).forEach(([id,e])=>{
+  const b=S.brands.find(x=>x.id===id);
+  if(b&&e.p===undefined&&(e.t||e.s))stamp(e,b);
+})));
+function applyRates(m){
+  if(!confirm(t('rate_q')))return;
+  Object.entries(day().q[m]||{}).forEach(([id,e])=>{const b=S.brands.find(x=>x.id===id);if(b&&(e.t||e.s))stamp(e,b)});
+  save();render();
+}
 function setQty(m,b,f,v){
   v=String(v).trim();
   const n=Math.max(0,toP(v))/PK;
   const d=day();d.q[m]=d.q[m]||{};const e=d.q[m][b]=d.q[m][b]||{t:0,s:null};
   const br=S.brands.find(x=>x.id===b),before=line(e,br).out;
   e[f]=(f==='s'&&v==='')?null:n;
+  if(!e.t&&!e.s){delete e.p;delete e.c} /* cleared row: next entry takes the current rate */
+  else if(e.p===undefined)stamp(e,br);
   const size=opc(br)*PK;
   br.stock=(Math.round(br.stock*size)-(line(e,br).out-before))/size;
   save();
@@ -333,7 +349,7 @@ function refreshLive(){
     const el=$('#sum_'+m.id);if(el)el.textContent=sumTxt(c);
     S.brands.forEach(b=>{const x=line(getE(m.id,b.id),b),k=`${m.id}_${b.id}`;
       const a=$('#a_'+k);if(!a)return;
-      a.textContent=fmt(x.amt);$('#r_'+k).textContent=x.done?fq(x.r):'—';$('#w_'+k).hidden=!x.over;
+      a.textContent=fmt(x.amt);$('#p_'+k).textContent=`${fmt(Math.round(x.rate))} ${t('per_outer')}`;$('#r_'+k).textContent=x.done?fq(x.r):'—';$('#w_'+k).hidden=!x.over;
     });
     const bl=$('#bal_'+m.id);if(bl)bl.textContent=fmt(c.bal);
   });
@@ -362,7 +378,7 @@ function manCard(m){
       <table><thead><tr class="note"><th class="n">${t('brand')}</th><th>${t('outer_taken')}</th><th>${t('sold_in')}</th><th>${t('ret_auto')}</th><th>${t('amount')}</th></tr></thead><tbody>
       ${S.brands.map(b=>{const e=getE(m.id,b.id),x=line(e,b),k=`${m.id}_${b.id}`;
         const inp=(f,v)=>`<input type="number" min="0" step="0.1" inputmode="decimal" class="inp" style="min-width:60px" value="${v}" oninput="setQty('${m.id}','${b.id}','${f}',this.value);refreshLive()">`;
-        return `<tr><td class="n">${dn(b.name)}<div class="note">${fmt(Math.round(b.price/opc(b)))} ${t('per_outer')}</div></td>
+        return `<tr><td class="n">${dn(b.name)}<div class="note" id="p_${k}">${fmt(Math.round(x.rate))} ${t('per_outer')}</div></td>
         <td style="width:95px">${inp('t',e.t||'')}</td>
         <td style="width:95px">${inp('s',e.s??'')}<div id="w_${k}" class="note red" ${x.over?'':'hidden'}>${t('over')}</div></td>
         <td id="r_${k}">${x.done?fq(x.r):'—'}</td>
@@ -374,6 +390,7 @@ function manCard(m){
         <span>${t('bal_c')} <b id="bal_${m.id}">${fmt(c.bal)}</b></span>
         <button class="g" onclick="doPrint('th','${m.id}')">${t('th_bill')}</button>
         <button class="o" onclick="doPrint('a4','${m.id}')">${t('a4_bill')}</button>
+        <button class="x" onclick="applyRates('${m.id}')">${t('rate_btn')}</button>
       </div></div>`:''}
   </div>`;
 }
