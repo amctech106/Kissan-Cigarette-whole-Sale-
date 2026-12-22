@@ -5,35 +5,35 @@ window.APP_DATA = {
    "name": "LHR-X",
    "price": 74500,
    "ppc": 50,
-   "stock": 1147
+   "stock": 0
   },
   {
    "id": "j9fluj7",
    "name": "LHR-RL",
    "price": 74500,
    "ppc": 50,
-   "stock": 5000
+   "stock": 0
   },
   {
    "id": "rg7e91i",
    "name": "MTN-X",
    "price": 79500,
    "ppc": 50,
-   "stock": 5000
+   "stock": 0
   },
   {
    "id": "j92dktg",
    "name": "بلیو لائن",
    "price": 8200,
    "ppc": 50,
-   "stock": 5000
+   "stock": 0
   },
   {
    "id": "xm1tpgw",
    "name": "سلور کنگ",
    "price": 10500,
    "ppc": 50,
-   "stock": 5000
+   "stock": 0
   }
  ],
  "men": [
@@ -70,22 +70,6 @@ window.APP_DATA = {
    "name": "سیلز مین 8"
   }
  ],
- "days": {
-  "2026-12-20": {
-   "q": {
-    "zvepcjd": {
-     "vw13a4d": {
-      "t": 6,
-      "tp": 0,
-      "r": 5,
-      "rp": 3
-     }
-    }
-   },
-   "cash": {
-    "zvepcjd": 46550
-   }
-  }
- },
+ "days": {},
  "ver": 2
 };
