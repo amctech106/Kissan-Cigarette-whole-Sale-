@@ -124,8 +124,15 @@ const I={
  confirm_del:['کیا واقعی حذف کرنا ہے؟','Are you sure you want to delete?'],
  save:['محفوظ کریں','Save'],del:['حذف','Delete'],close:['بند','Close'],
  carton:['کارٹن','cartons'],
+ outer:['ڈنڈے','outers'],
+ sold:['بیچے','Sold'],
+ sold_in:['بیچے (آؤٹر)','Sold'],
+ ret_auto:['واپس (خود)','Returned (auto)'],
+ per_outer:['فی ڈنڈا','per outer'],
+ over:['لیے گئے مال سے زیادہ!','More than taken!'],
+ qty_hint:['1.3 کا مطلب: 1 ڈنڈا اور 3 پیکٹ (1 ڈنڈا = 10 پیکٹ)۔ شام کو صرف «بیچے» لکھیں، واپسی خود بنے گی۔ کچھ نہ بکا ہو تو 0 لکھیں۔','1.3 means 1 outer and 3 packets (1 outer = 10 packets). In the evening enter only Sold; the return is worked out for you. Enter 0 if nothing was sold.'],
  salesman:['سیلز مین','Salesman'],
- taken:['لیے','Taken'],returned:['واپس','Returned'],delivered:['ڈلیور','Delivered'],
+ taken:['لیے','Taken'],returned:['واپس','Returned'],
  amount:['رقم','Amount'],deposited:['جمع','Deposited'],balance:['باقی','Balance'],
  grand_total:['کل میزان','Grand Total'],
  date:['تاریخ','Date'],
@@ -134,7 +141,7 @@ const I={
  th_all:['تھرمل انوائس (سب)','Thermal Invoice (All)'],
  a4_all:['لیٹر ہیڈ بل (سب)','Letterhead Bill (All)'],
  brand:['برانڈ','Brand'],
- cartons_taken:['کارٹن لیے','Cartons Taken'],
+ outer_taken:['ڈنڈے/آؤٹر لیے','Outer Taken'],
  per_carton:['فی کارٹن','per carton'],
  cash_in:['ایجنسی میں جمع رقم','Cash deposited at agency'],
  bal_c:['باقی:','Balance:'],
@@ -143,7 +150,7 @@ const I={
  stock_title:['برانڈ اور اسٹاک','Brands & Stock'],
  new_brand:['+ نیا برانڈ','+ New Brand'],
  price_pc:['قیمت فی کارٹن','Price per carton'],
- packs_pc:['پیکٹ فی کارٹن','Packs per carton'],
+ packs_pc:['ڈنڈے (آؤٹر) فی کارٹن','Outers per carton'],
  stock:['اسٹاک','Stock'],
  add_stock:['اسٹاک شامل','Add Stock'],
  edit:['ترمیم','Edit'],
@@ -173,7 +180,7 @@ const t=k=>I[k][lang==='en'?1:0];
 /* default brand / salesman names are shown in English too; names you type yourself stay as typed */
 const BN={'گولڈ فلیک':'Gold Flake','گرین لیف':'Green Leaf','ریڈ اسٹار':'Red Star','بلیو لائن':'Blue Line','سلور کنگ':'Silver King'};
 const dn=n=>{if(lang!=='en')return n;if(BN[n])return BN[n];const m=/^سیلز مین (\d+)$/.exec(n);return m?'Salesman '+m[1]:n};
-const sumTxt=c=>`${t('taken')} ${c.t} · ${t('returned')} ${c.r} · ${t('amount')} ${fmt(c.amt)}`;
+const sumTxt=c=>`${t('taken')} ${fq(c.t)} · ${t('sold')} ${fq(c.s)} · ${t('returned')} ${fq(c.r)} · ${t('amount')} ${fmt(c.amt)}`;
 function applyLang(){
   const h=document.documentElement;
   h.lang=lang==='en'?'en':'ur';h.dir=lang==='en'?'ltr':'rtl';
@@ -243,24 +250,49 @@ const save=()=>{
 /* ---------- logic ---------- */
 let tab='day',date=todayStr(),openMan=null;
 const day=()=>S.days[date]||(S.days[date]={q:{},cash:{}});
-const getE=(m,b)=>((day().q[m]||{})[b])||{t:0,r:0};
+const getE=(m,b)=>((day().q[m]||{})[b])||{t:0,s:null};
+/* quantities are in outers; 1.3 = 1 outer + 3 packets. All maths is done in whole packets. */
+const PK=10;
+const toP=v=>Math.round((Number(v)||0)*PK);
+const fq=p=>String(p/PK);
+const opc=b=>b.ppc||50; /* outers per carton */
+function line(e,b){
+  const t=toP(e.t),done=e.s!=null,over=done&&toP(e.s)>t;
+  const s=done?Math.min(toP(e.s),t):0;
+  return{t,s,r:done?t-s:0,out:done?s:t,done,over,amt:Math.round(s*b.price/(opc(b)*PK))};
+}
+/* older saved entries had "returned" typed by hand: turn them into "sold" (stock is left as it is) */
+Object.values(S.days).forEach(d=>Object.values(d.q).forEach(man=>Object.values(man).forEach(e=>{
+  if(e.s!==undefined)return;
+  const t=toP(e.t)+(e.tp||0),r=toP(e.r)+(e.rp||0);
+  e.t=t/PK;e.s=r?Math.max(0,t-r)/PK:null;
+  delete e.r;delete e.tp;delete e.rp;
+})));
 function setQty(m,b,f,v){
-  v=Math.max(0,parseInt(v)||0);
-  const d=day();d.q[m]=d.q[m]||{};const e=d.q[m][b]=d.q[m][b]||{t:0,r:0};
-  const br=S.brands.find(x=>x.id===b),delta=v-e[f];
-  br.stock+= f==='t'?-delta:delta;
-  e[f]=v;save();
+  v=String(v).trim();
+  const n=Math.max(0,toP(v))/PK;
+  const d=day();d.q[m]=d.q[m]||{};const e=d.q[m][b]=d.q[m][b]||{t:0,s:null};
+  const br=S.brands.find(x=>x.id===b),before=line(e,br).out;
+  e[f]=(f==='s'&&v==='')?null:n;
+  const size=opc(br)*PK;
+  br.stock=(Math.round(br.stock*size)-(line(e,br).out-before))/size;
+  save();
 }
 function calc(m){
-  let t=0,r=0,amt=0;
-  S.brands.forEach(b=>{const e=getE(m,b.id);t+=e.t;r+=e.r;amt+=(e.t-e.r)*b.price});
+  let t=0,s=0,r=0,amt=0;
+  S.brands.forEach(b=>{const x=line(getE(m,b.id),b);t+=x.t;s+=x.s;r+=x.r;amt+=x.amt});
   const cash=day().cash[m]||0;
-  return{t,r,d:t-r,amt,cash,bal:amt-cash};
+  return{t,s,r,amt,cash,bal:amt-cash};
 }
 function grand(){
-  const g={t:0,r:0,d:0,amt:0,cash:0,bal:0};
+  const g={t:0,s:0,r:0,amt:0,cash:0,bal:0};
   S.men.forEach(m=>{const c=calc(m.id);for(const k in g)g[k]+=c[k]});
   return g;
+}
+function stockTxt(b){
+  const size=opc(b)*PK,p=Math.round(b.stock*size),a=Math.abs(p);
+  const c=Math.floor(a/size),o=a%size;
+  return `<bdi dir="ltr">${p<0?'-':''}</bdi>${fmt(c)} ${t('carton')}${o?` ${fq(o)} ${t('outer')}`:''}`;
 }
 
 /* ---------- modal ---------- */
@@ -286,12 +318,12 @@ function render(){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 
-const stockStrip=()=>S.brands.map(b=>`<div><small>${dn(b.name)}</small><b>${fmt(b.stock)} ${t('carton')}</b></div>`).join('');
+const stockStrip=()=>S.brands.map(b=>`<div><small>${dn(b.name)}</small><b>${stockTxt(b)}</b></div>`).join('');
 function grandTable(){
   const g=grand();
-  return `<table><thead class="h"><tr><th class="n">${t('salesman')}</th><th>${t('taken')}</th><th>${t('returned')}</th><th>${t('delivered')}</th><th>${t('amount')}</th><th>${t('deposited')}</th><th>${t('balance')}</th></tr></thead><tbody>
-  ${S.men.map(m=>{const c=calc(m.id);return `<tr><td class="n">${dn(m.name)}</td><td>${c.t}</td><td>${c.r}</td><td>${c.d}</td><td>${fmt(c.amt)}</td><td>${fmt(c.cash)}</td><td class="${c.bal>0?'red':''}">${fmt(c.bal)}</td></tr>`}).join('')}
-  </tbody><tfoot><tr><td class="n">${t('grand_total')}</td><td>${g.t}</td><td>${g.r}</td><td>${g.d}</td><td>${fmt(g.amt)}</td><td>${fmt(g.cash)}</td><td>${fmt(g.bal)}</td></tr></tfoot></table>`;
+  return `<table><thead class="h"><tr><th class="n">${t('salesman')}</th><th>${t('taken')}</th><th>${t('sold')}</th><th>${t('returned')}</th><th>${t('amount')}</th><th>${t('deposited')}</th><th>${t('balance')}</th></tr></thead><tbody>
+  ${S.men.map(m=>{const c=calc(m.id);return `<tr><td class="n">${dn(m.name)}</td><td>${fq(c.t)}</td><td>${fq(c.s)}</td><td>${fq(c.r)}</td><td>${fmt(c.amt)}</td><td>${fmt(c.cash)}</td><td class="${c.bal>0?'red':''}">${fmt(c.bal)}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td class="n">${t('grand_total')}</td><td>${fq(g.t)}</td><td>${fq(g.s)}</td><td>${fq(g.r)}</td><td>${fmt(g.amt)}</td><td>${fmt(g.cash)}</td><td>${fmt(g.bal)}</td></tr></tfoot></table>`;
 }
 function refreshLive(){
   $('#strip').innerHTML=stockStrip();
@@ -299,7 +331,10 @@ function refreshLive(){
   S.men.forEach(m=>{
     const c=calc(m.id);
     const el=$('#sum_'+m.id);if(el)el.textContent=sumTxt(c);
-    S.brands.forEach(b=>{const e=getE(m.id,b.id);const x=$(`#a_${m.id}_${b.id}`);if(x)x.textContent=fmt((e.t-e.r)*b.price)});
+    S.brands.forEach(b=>{const x=line(getE(m.id,b.id),b),k=`${m.id}_${b.id}`;
+      const a=$('#a_'+k);if(!a)return;
+      a.textContent=fmt(x.amt);$('#r_'+k).textContent=x.done?fq(x.r):'—';$('#w_'+k).hidden=!x.over;
+    });
     const bl=$('#bal_'+m.id);if(bl)bl.textContent=fmt(c.bal);
   });
 }
@@ -324,12 +359,16 @@ function manCard(m){
       <span id="sum_${m.id}" class="note">${sumTxt(c)}</span>
     </button>
     ${open?`<div class="cardbody">
-      <table><thead><tr class="note"><th class="n">${t('brand')}</th><th>${t('cartons_taken')}</th><th>${t('returned')}</th><th>${t('amount')}</th></tr></thead><tbody>
-      ${S.brands.map(b=>{const e=getE(m.id,b.id);return `<tr><td class="n">${dn(b.name)}<div class="note">${fmt(b.price)} ${t('per_carton')}</div></td>
-        <td style="width:95px"><input type="number" min="0" class="inp" value="${e.t}" oninput="setQty('${m.id}','${b.id}','t',this.value);refreshLive()"></td>
-        <td style="width:95px"><input type="number" min="0" class="inp" value="${e.r}" oninput="setQty('${m.id}','${b.id}','r',this.value);refreshLive()"></td>
-        <td id="a_${m.id}_${b.id}">${fmt((e.t-e.r)*b.price)}</td></tr>`}).join('')}
+      <table><thead><tr class="note"><th class="n">${t('brand')}</th><th>${t('outer_taken')}</th><th>${t('sold_in')}</th><th>${t('ret_auto')}</th><th>${t('amount')}</th></tr></thead><tbody>
+      ${S.brands.map(b=>{const e=getE(m.id,b.id),x=line(e,b),k=`${m.id}_${b.id}`;
+        const inp=(f,v)=>`<input type="number" min="0" step="0.1" inputmode="decimal" class="inp" style="min-width:60px" value="${v}" oninput="setQty('${m.id}','${b.id}','${f}',this.value);refreshLive()">`;
+        return `<tr><td class="n">${dn(b.name)}<div class="note">${fmt(Math.round(b.price/opc(b)))} ${t('per_outer')}</div></td>
+        <td style="width:95px">${inp('t',e.t||'')}</td>
+        <td style="width:95px">${inp('s',e.s??'')}<div id="w_${k}" class="note red" ${x.over?'':'hidden'}>${t('over')}</div></td>
+        <td id="r_${k}">${x.done?fq(x.r):'—'}</td>
+        <td id="a_${k}">${fmt(x.amt)}</td></tr>`}).join('')}
       </tbody></table>
+      <div class="note">${t('qty_hint')}</div>
       <div class="row" style="margin-top:10px;align-items:flex-end">
         <label>${t('cash_in')}<input type="number" min="0" class="inp" value="${day().cash[m.id]||0}" oninput="day().cash['${m.id}']=parseInt(this.value)||0;save();refreshLive()"></label>
         <span>${t('bal_c')} <b id="bal_${m.id}">${fmt(c.bal)}</b></span>
@@ -343,7 +382,7 @@ function viewStock(){
     <button class="g" onclick="editBrand()">${t('new_brand')}</button></div>
   <div class="tw"><table>
   <thead class="l"><tr><th class="n">${t('brand')}</th><th>${t('price_pc')}</th><th>${t('packs_pc')}</th><th>${t('stock')}</th><th></th></tr></thead><tbody>
-  ${S.brands.map(b=>`<tr><td class="n"><b>${dn(b.name)}</b></td><td>${fmt(b.price)}</td><td>${b.ppc}</td><td>${fmt(b.stock)} ${t('carton')}</td>
+  ${S.brands.map(b=>`<tr><td class="n"><b>${dn(b.name)}</b></td><td>${fmt(b.price)}<div class="note">${fmt(Math.round(b.price/opc(b)))} ${t('per_outer')}</div></td><td>${b.ppc}</td><td>${stockTxt(b)}</td>
    <td style="white-space:nowrap"><button class="g" onclick="addStock('${b.id}')">${t('add_stock')}</button>
    <button class="x" onclick="editBrand('${b.id}')">${t('edit')}</button></td></tr>`).join('')}
   </tbody></table></div>
@@ -378,14 +417,14 @@ function doPrint(mode,manId){
   let rows,foot,head,extra='';
   if(manId){
     const m=men[0],c=calc(m.id);
-    head=[t('brand'),t('taken'),t('returned'),t('delivered'),t('amount')];
-    rows=S.brands.map(b=>{const e=getE(m.id,b.id);return [dn(b.name),e.t,e.r,e.t-e.r,fmt((e.t-e.r)*b.price)]}).filter(r=>r[1]||r[2]);
-    foot=[t('total'),c.t,c.r,c.d,fmt(c.amt)];
+    head=[t('brand'),t('taken'),t('sold'),t('returned'),t('amount')];
+    rows=S.brands.map(b=>[b,line(getE(m.id,b.id),b)]).filter(([,x])=>x.t).map(([b,x])=>[dn(b.name),fq(x.t),fq(x.s),fq(x.r),fmt(x.amt)]);
+    foot=[t('total'),fq(c.t),fq(c.s),fq(c.r),fmt(c.amt)];
     extra=`<p>${t('dep_amt')} <b>${fmt(c.cash)}</b> &nbsp; ${t('bal_c')} <b>${fmt(c.bal)}</b></p>`;
   }else{
-    head=[t('salesman'),t('taken'),t('returned'),t('delivered'),t('amount'),t('deposited'),t('balance')];
-    rows=men.map(m=>{const c=calc(m.id);return [dn(m.name),c.t,c.r,c.d,fmt(c.amt),fmt(c.cash),fmt(c.bal)]});
-    const g=grand();foot=[t('total_s'),g.t,g.r,g.d,fmt(g.amt),fmt(g.cash),fmt(g.bal)];
+    head=[t('salesman'),t('taken'),t('sold'),t('returned'),t('amount'),t('deposited'),t('balance')];
+    rows=men.map(m=>{const c=calc(m.id);return [dn(m.name),fq(c.t),fq(c.s),fq(c.r),fmt(c.amt),fmt(c.cash),fmt(c.bal)]});
+    const g=grand();foot=[t('total_s'),fq(g.t),fq(g.s),fq(g.r),fmt(g.amt),fmt(g.cash),fmt(g.bal)];
   }
   const tbl=`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${foot.map(x=>`<td>${x}</td>`).join('')}</tr></tfoot></table>`;
   if(mode==='th'){
